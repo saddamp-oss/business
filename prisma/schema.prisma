@@ -64,8 +64,10 @@ model ProductImage {
 
 model Order {
   id         String       @id @default(cuid())
-  userId     String
-  user       User         @relation(fields: [userId], references: [id])
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id])
+  customerId String?
+  customer   Customer?    @relation(fields: [customerId], references: [id])
   status     OrderStatus  @default(PENDING)
   total      Float
   items      OrderItem[]
@@ -78,6 +80,7 @@ model Customer {
   name      String
   email     String   @unique
   phone     String?
+  orders    Order[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
