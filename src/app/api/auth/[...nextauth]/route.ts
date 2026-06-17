@@ -1,13 +1,9 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
 
-// MVP: In-memory user for demo only
-const users = [
-  { id: "1", email: "user@example.com", password: bcrypt.hashSync("password123", 10) }
-];
-
-const { handlers } = NextAuth({
+const { handlers, auth } = NextAuth({
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -17,13 +13,25 @@ const { handlers } = NextAuth({
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
+
         const email = String(credentials.email);
         const password = String(credentials.password);
-        const user = users.find(u => u.email === email);
-        if (user && bcrypt.compareSync(password, user.password)) {
-          return { id: user.id, email: user.email };
-        }
-        return null;
+
+        const user = await prisma.user.findUnique({
+          where: { email }
+        });
+
+        if (!user || !user.password) return null;
+
+        const isValid = await bcrypt.compare(password, user.password);
+        if (!isValid) return null;
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role
+        };
       }
     })
   ],
@@ -33,7 +41,24 @@ const { handlers } = NextAuth({
   trustHost: true,
   pages: {
     signIn: "/login"
+  },
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token && session.user) {
+        session.user.id = token.id as string;
+        session.user.role = token.role as typeof session.user.role;
+      }
+      return session;
+    }
   }
 });
 
+export { handlers, auth };
 export const { GET, POST } = handlers;

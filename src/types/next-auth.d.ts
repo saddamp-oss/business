@@ -1,0 +1,22 @@
+import { Role } from "@prisma/client";
+import { DefaultSession } from "next-auth";
+
+declare module "next-auth" {
+  interface User {
+    role: Role;
+  }
+
+  interface Session {
+    user: DefaultSession["user"] & {
+      id: string;
+      role: Role;
+    };
+  }
+}
+
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id?: string;
+    role?: Role;
+  }
+}
