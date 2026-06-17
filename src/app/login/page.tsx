@@ -13,7 +13,8 @@ export default function LoginPage() {
     const res = await signIn("credentials", {
       email,
       password,
-      redirect: false
+      redirect: false,
+      callbackUrl: "/protected"
     });
     if (res?.error) setError(res.error);
     else window.location.href = "/protected";
